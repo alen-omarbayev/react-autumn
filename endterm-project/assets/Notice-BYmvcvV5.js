@@ -1,0 +1,1 @@
+import{p as e}from"./chunk-6KYCQHYJ-DdP15IXz.js";var t=e();function n({type:e=`success`,text:n,onClose:r}){return n?(0,t.jsxs)(`div`,{className:`notice ${e}`,role:e===`error`?`alert`:`status`,children:[(0,t.jsx)(`span`,{children:n}),r&&(0,t.jsx)(`button`,{className:`notice-close`,onClick:r,"aria-label":`Close message`,children:`✕`})]}):null}export{n as t};

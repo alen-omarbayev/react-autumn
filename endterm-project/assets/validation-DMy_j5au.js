@@ -1,0 +1,1 @@
+function e(e){return/^\S+@\S+\.\S+$/.test(e)}function t(e){let t=[];return e.length<8&&t.push(`at least 8 characters`),/\d/.test(e)||t.push(`one number`),/[^A-Za-z0-9]/.test(e)||t.push(`one special character (!@#$...)`),t}export{e as n,t};

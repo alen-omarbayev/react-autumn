@@ -1,0 +1,1 @@
+import{p as e}from"./chunk-6KYCQHYJ-DdP15IXz.js";var t=e();function n({text:e,onRetry:n}){return(0,t.jsxs)(`div`,{className:`message error`,role:`alert`,children:[(0,t.jsxs)(`p`,{children:[`Error: `,e]}),n&&(0,t.jsx)(`button`,{onClick:n,children:`Try again`})]})}export{n as t};
