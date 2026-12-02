@@ -1,0 +1,329 @@
+=====================================================================
+  END-TERM PROJECT: LIBRARY MANAGER — ПОШАГОВОЕ ОБЪЯСНЕНИЕ
+=====================================================================
+
+Тема: система библиотеки. Выросла из домашек task4–task8 (Library Books).
+
+Ссылки:
+  сайт:        https://alen-omarbayev.github.io/react-autumn/endterm-project/
+  репозиторий: https://github.com/alen-omarbayev/react-autumn (папка endterm-project)
+
+Запуск:
+    cd endterm-project
+    npm install
+    npm run dev                        -> http://localhost:5173/react-autumn/endterm-project/
+    npm run build && npm run preview   -> собранная версия с Service Worker
+    npm run deploy                     -> GitHub Pages
+
+Кто что делает в приложении:
+  ГОСТЬ      — смотрит каталог, ищет, фильтрует, добавляет книги в избранное (временно).
+  СОТРУДНИК  — (вошёл через Firebase) управляет читателями, выдаёт и принимает книги,
+               видит Dashboard, профиль, своё избранное с заметками.
+
+
+---------------------------------------------------------------------
+ШАГ 1. ТРИ СУЩНОСТИ И КАК ОНИ СВЯЗАНЫ
+---------------------------------------------------------------------
+  BOOK   (главная, 125 записей)  — книга: название, автор, жанр, язык, год, страницы,
+                                    рейтинг, ISBN, полка, экземпляров всего, свободно, описание
+  READER (вторая, полный CRUD)   — читатель: имя, email, телефон, тип абонемента, дата
+  LOAN   (третья, бизнес)        — выдача: какая книга (bookId), кому (readerId),
+                                    когда выдали, до какого числа, когда вернули, штраф,
+                                    кто оформил (createdBy = uid сотрудника)
+
+        Book 1 ──< Loan >── 1 Reader
+  У книги много выдач, у читателя много выдач. Loan связывает их.
+
+Модели описаны в src/services/models.js (JSDoc).
+
+
+---------------------------------------------------------------------
+ШАГ 2. FAKE API (src/services/) — "СЕРВЕР" НА localStorage
+---------------------------------------------------------------------
+db.js — "база данных":
+  - при первом запуске кладёт стартовые данные (seedData.js) в 3 "таблицы" localStorage:
+    endterm-books, endterm-readers, endterm-loans;
+  - readTable / writeTable — чтение и запись таблицы;
+  - fakeRequest(operation) — оборачивает операцию в Promise с задержкой 300–1000 мс
+    и 5% случайных ошибок (как настоящий сервер). Ошибки валидации (throw) тоже
+    превращаются в reject;
+  - paginate — общая пагинация.
+
+seedData.js — 125 настоящих книг (строки "Название|Автор|Год|Жанр|Страниц|Язык"),
+  остальные поля (рейтинг, экземпляры, полка, ISBN) вычисляются по номеру книги.
+  12 читателей и 16 выдач (часть просрочена, часть возвращена) — чтобы сразу были данные.
+
+booksApi.js:
+  getBooks(query) — ВСЯ фильтрация на стороне "сервера":
+     q (поиск по названию/автору/ISBN), genre, language, availability,
+     minRating, yearFrom, yearTo, sort (title/author/year/rating/pages), order, page, limit
+  getBook(id), getBookFilterOptions(), createBook, updateBook, deleteBook
+
+readersApi.js:  getReaders, getReader, createReader, updateReader, deleteReader
+  + валидация: имя ≥ 2, правильный и уникальный email, тип абонемента;
+  + нельзя удалить читателя, у которого есть книги на руках.
+
+loansApi.js:  getLoans (с "JOIN": название книги, имя читателя, статус, просрочка),
+              issueLoan, returnLoan (см. шаг 3).
+
+Компоненты НИКОГДА не обращаются к localStorage — только сервисы.
+
+
+---------------------------------------------------------------------
+ШАГ 3. БИЗНЕС-ОПЕРАЦИЯ: ВЫДАЧА И ВОЗВРАТ КНИГ (loansApi.js)
+---------------------------------------------------------------------
+issueLoan({ bookId, readerId, userId }) — ВЫДАТЬ КНИГУ. Правила (settings.js → LIBRARY_RULES):
+  1. книга и читатель существуют;
+  2. есть свободный экземпляр (book.available > 0);
+  3. у читателя меньше книг, чем позволяет абонемент:
+        student 3 книги / 14 дней, standard 5 / 14 дней, premium 10 / 30 дней;
+  4. у читателя нет просроченных книг;
+  5. у читателя нет уже этой же книги.
+  Если всё ок: создаём Loan (dueAt = сегодня + 14 или 30 дней), book.available - 1.
+  Если нет — throw new Error('понятное сообщение') -> пользователь видит его в форме.
+
+returnLoan(id) — ВЕРНУТЬ КНИГУ:
+  returnedAt = сейчас, штраф = дни просрочки × 100 ₸, book.available + 1.
+
+Статус выдачи не хранится, а считается: returned / overdue (срок прошёл) / active.
+
+Где видно результат: карточка и страница книги (свободно X из Y), страница читателя
+(книги на руках), Loans (таблица и вкладки), Dashboard (на руках, просрочки, штрафы),
+Profile (выдачи, которые оформил я).
+
+
+---------------------------------------------------------------------
+ШАГ 4. МАРШРУТЫ (src/App.jsx)
+---------------------------------------------------------------------
+HashRouter (адреса вида .../#/books/3) — на GitHub Pages работают прямые ссылки и F5.
+
+  /                 Home
+  /about            About
+  /login, /signup   вход / регистрация
+  /books            список книг              (вложенный маршрут books)
+  /books/:id        детали книги              (динамический)
+  /discover, /discover/:workId   Open Library
+  /offline          офлайн-страница
+  ЗАКРЫТЫЕ (ProtectedRoute -> без входа на /login):
+  /dashboard        статистика
+  /profile          профиль, избранное, моя активность
+  /readers          читатели (вторая сущность)
+  /readers/:id      один читатель
+  /loans            выдачи (бизнес-функция)
+  *                 404
+
+Общий layout: RootLayout (NavBar, баннеры, <Outlet/>, <Suspense>).
+Lazy loading: 13 страниц через React.lazy(() => import(...)) — код страницы скачивается,
+когда на неё заходят; пока грузится — fallback из Suspense.
+
+
+---------------------------------------------------------------------
+ШАГ 5. ПОИСК, ФИЛЬТРЫ, СОРТИРОВКА, ПАГИНАЦИЯ (pages/BooksPage.jsx)
+---------------------------------------------------------------------
+Всё хранится в URL через useSearchParams:
+  #/books?q=tolkien&genre=Fantasy&language=English&availability=available
+         &minRating=4&yearFrom=1950&yearTo=2000&sort=year&order=desc&page=2&limit=12
+-> после F5 и кнопок Назад/Вперёд всё сохраняется, ссылкой можно поделиться.
+
+  - 6 фильтров: жанр, язык, наличие, рейтинг, год от, год до.
+  - Сортировка: title, author, year, rating, pages (asc/desc).
+  - Пагинация с выбором размера страницы 6/12/24/48 (components/Pagination.jsx).
+  - Поиск с DEBOUNCE: текст поля — useState, useDebounce(text, 400) отдаёт значение,
+    когда 400 мс не печатали -> пишем в URL -> один запрос, а не на каждую букву.
+  - apiQuery собирается в useMemo в фиксированном порядке параметров:
+    те же фильтры = та же строка = condition в thunk не пустит повторный запрос.
+  - При смене фильтра page сбрасывается на 1.
+
+
+---------------------------------------------------------------------
+ШАГ 6. REDUX TOOLKIT (src/store, src/features)
+---------------------------------------------------------------------
+store.js: configureStore с 6 слайсами:
+  books        списки книг (list — текущая страница, all — все, filterOptions)
+  bookDetails  открытая книга + создание/изменение/удаление книг
+  readers      читатели: list, details, CRUD
+  loans        выдачи: list, all, issueLoan, returnLoan
+  favorites    избранное текущего пользователя
+  discover     Open Library
+main.jsx: <Provider store={store}> + <AuthProvider>.
+
+Каждый запрос — createAsyncThunk (22 штуки). В extraReducers:
+  pending   -> status = 'loading', запоминаем requestId
+  fulfilled -> если requestId совпал — кладём данные, status = 'succeeded'
+  rejected  -> status = 'failed', error = текст
+
+  УСТАРЕВШИЕ ОТВЕТЫ: быстро сменил фильтр — старый медленный ответ приходит позже.
+     В fulfilled: if (state.list.requestId !== action.meta.requestId) return
+  БЕЗ ЛИШНИХ ЗАПРОСОВ: condition в thunk — не грузим, если тот же запрос уже идёт
+     или данные свежие (< 60 сек) и не устарели. Reload / Try again -> force: true.
+  ИНВАЛИДАЦИЯ (обновление после изменений): слайсы слушают чужие thunks:
+     issueLoan.fulfilled / returnLoan.fulfilled -> books, bookDetails, readers, loans: stale = true
+     updateBook / createBook / deleteBook       -> books: stale = true
+     updateReader / deleteReader                -> loans: stale = true (имена в выдачах)
+     Хуки видят stale в зависимостях useEffect и перезагружают данные.
+
+Селекторы (features/selectors.js):
+  простые:  selectBooksList, selectReadersList, selectLoansList, selectFavorites ...
+  createSelector (мемоизация — пересчёт только когда меняются входы):
+     selectFavoriteIds        Set id избранных (быстрая проверка на каждой карточке)
+     selectFilteredBooks / selectFilteredLoans   по жанру Dashboard
+     selectDashboardStats     8 показателей
+     selectBooksByGenre, selectLoansByStatus, selectTopReaders   разбивки
+
+Что НЕ в Redux:
+  вход (user) — AuthContext;  фильтры — URL;  формы, режим редактирования, тексты
+  сообщений, открыто ли меню, жанр на Dashboard — useState (временное UI-состояние).
+
+
+---------------------------------------------------------------------
+ШАГ 7. СВОИ ХУКИ (src/hooks)
+---------------------------------------------------------------------
+  useDebounce(value, delay)   DEBOUNCE-хук
+  useFetchList(selector, thunk, query, enabled)
+                              ХУК ЗАГРУЗКИ ДАННЫХ: dispatch(thunk) в useEffect,
+                              useSelector, возвращает { list, loading, error, reload }.
+                              Им пользуются useBooks, useReaders, useLoans.
+  useBook, useReader          детали + notFound
+  useBookActions, useReaderActions   CRUD через dispatch(...).unwrap()
+  useLoanActions              БИЗНЕС-ХУК: issueLoan / returnLoan (+ uid сотрудника)
+  useFavorites                БИЗНЕС-ХУК: isFavorite, toggleFavorite, updateNote, remove
+  useOnlineStatus, useServiceWorker   из task7
+
+useState / useEffect / useMemo / useCallback:
+  useState     — формы, сообщения, режим редактирования
+  useEffect    — загрузка данных в хуках, debounce, синхронизация поля поиска с URL
+  useMemo      — apiQuery в BooksPage/ReadersPage/LoansPage, список книг в IssueLoanForm
+  useCallback  — функции в хуках (reload, toggleFavorite, issueLoan...) не создаются заново
+
+
+---------------------------------------------------------------------
+ШАГ 8. АВТОРИЗАЦИЯ (Firebase, из task6)
+---------------------------------------------------------------------
+  - context/AuthContext.jsx: AuthProvider + useAuth, onAuthStateChanged, loading, error.
+  - Сессия сохраняется (browserLocalPersistence) — после F5 пользователь вошёл.
+  - Signup: правильный email, пароль ≥ 8 символов, есть цифра и спецсимвол
+    (utils/validation.js), подтверждение пароля. Под полем — подсказка, какие правила
+    уже выполнены.
+  - ProtectedRoute: ждёт loading, без пользователя -> /login (и обратно после входа).
+  - NavBar показывает имя (часть email) пользователя, ссылки сотрудника только после входа.
+
+
+---------------------------------------------------------------------
+ШАГ 9. ЛИЧНЫЕ ДАННЫЕ: ИЗБРАННОЕ (services/favoritesService.js)
+---------------------------------------------------------------------
+  Ключ в localStorage зависит от пользователя:
+     гость       -> endterm-favorites-guest   (временное)
+     вошёл (uid) -> endterm-favorites-<uid>   (своё у каждого)
+  - FavoritesSync (невидимый компонент в RootLayout) при входе/выходе вызывает
+    loadFavorites(uid). При входе гостевое избранное переносится в аккаунт.
+  - Вышел и снова вошёл — избранное на месте (ключ тот же uid).
+  - Читается только ключ текущего пользователя -> чужое избранное не показывается.
+  - Profile: список избранного, личная заметка к книге (добавить/изменить), удалить;
+    данные аккаунта; "Loans I issued" — выдачи, которые оформил этот пользователь.
+
+  Честно на защите: хранение в localStorage — защита на уровне приложения
+  (данные лежат в браузере). В продакшене — Firestore + правила безопасности.
+
+
+---------------------------------------------------------------------
+ШАГ 10. DASHBOARD (pages/DashboardPage.jsx)
+---------------------------------------------------------------------
+  8 показателей: названий, экземпляров, на руках, просрочено, читателей с книгами,
+     штрафов получено, штрафов ожидается, средний рейтинг.
+  3 разбивки: книги по жанрам, выдачи по статусу, самые активные читатели.
+  Интерактив: select жанра или клик по жанру — фильтрует весь дашборд;
+     клик по "On loan"/"Overdue"/статусу -> /loans?status=..., по читателю -> /readers/:id.
+  Всё считается мемоизированными селекторами из реальных данных (all books + all loans).
+
+
+---------------------------------------------------------------------
+ШАГ 11. PWA И ОФЛАЙН (sw/service-worker.js, из task7)
+---------------------------------------------------------------------
+  - public/manifest.json: name, short_name, start_url, scope, display standalone,
+    theme/background color, иконки 192 и 512 -> можно установить.
+  - Service Worker (vite.config.js собирает dist/sw.js со списком файлов и версией):
+      install  -> кэшируем оболочку (HTML, JS, CSS, иконки, offline.html)
+      activate -> удаляем старые кэши (только свои, с префиксом endterm-)
+      fetch    -> навигация: сеть, без сети index.html / offline.html;
+                  картинки: CACHE-FIRST; Open Library API: NETWORK-FIRST (+ "cached data");
+                  Firebase/Google не кэшируем (токены).
+  - Обновление: баннер "A new version..." -> Update now -> SKIP_WAITING -> reload.
+  - Индикатор Online/Offline и красная полоса; страница /offline с Retry.
+  - Без сети: приложение открывается из кэша, книги/читатели/выдачи работают
+    (localStorage), Discover — из кэша.
+
+
+---------------------------------------------------------------------
+ШАГ 12. СТРУКТУРА ПАПОК
+---------------------------------------------------------------------
+src/
+  App.jsx               только маршруты
+  main.jsx              Provider + AuthProvider
+  layouts/              RootLayout
+  pages/                по файлу на страницу (14)
+  components/           BookCard, BookForm, ReaderForm, IssueLoanForm, LoansTable,
+                        Pagination, Loader, Notice, ErrorMessage, FavoriteButton,
+                        FavoritesSync, ProtectedRoute, NavBar, баннеры
+  hooks/                свои хуки
+  features/             слайсы Redux + selectors.js
+  store/                configureStore
+  services/             API, модели, seed, Firebase, избранное, Service Worker
+  context/              AuthContext
+  utils/                validation.js, format.js
+Компоненты только показывают и реагируют на клики; запросы, правила, кэш,
+хранение — в services, features и hooks.
+
+
+---------------------------------------------------------------------
+ШАГ 13. СЦЕНАРИЙ ЗАЩИТЫ (на задеплоенном сайте)
+---------------------------------------------------------------------
+ 1. Гость: Books -> поиск "tolkien" (debounce), фильтры, сортировка, Per page,
+    F5 — фильтры на месте. ☆ на книге — избранное гостя.
+ 2. Открыть книгу — 12 полей. /books/abc и /books/9999 — "Book not found". Адрес /xyz — 404.
+ 3. /readers без входа -> перекинуло на /login.
+ 4. Signup: пароль "abc" -> подсказки правил; нормальный пароль -> аккаунт.
+    В шапке имя, появились Readers / Loans / Dashboard. Гостевое избранное — в профиле.
+ 5. Readers: добавить читателя (неправильный email -> ошибка), изменить, удалить.
+ 6. Бизнес-операция: Loans -> выдать книгу читателю -> "issued, return by ...".
+    Попробовать выдать читателю с просрочкой -> понятная ошибка.
+    Return у просроченной -> штраф. Книга: "свободно" изменилось.
+ 7. Dashboard: цифры изменились (инвалидация), клик по жанру, по Overdue.
+ 8. Profile: заметка к избранному, "Loans I issued". Logout -> Login -> всё на месте.
+ 9. PWA: значок установки, DevTools -> Application -> Service Workers, Cache Storage,
+    Network -> Offline -> F5 — работает, индикатор красный; новый поиск в Discover ->
+    офлайн-страница; вернуть сеть -> Retry.
+10. Телефон: DevTools device toolbar 320px — гамбургер-меню, таблица выдач карточками.
+11. Redux DevTools: видно books/fetchBooks/pending -> fulfilled, loans/issueLoan и т.д.
+
+
+---------------------------------------------------------------------
+ВОПРОСЫ НА ЗАЩИТЕ
+---------------------------------------------------------------------
+В: Почему фильтрация в API, а не на клиенте?
+О: Требование: API должен сам искать и фильтровать по параметрам запроса. Клиент
+   отправляет query, getBooks фильтрует все 125 книг и отдаёт одну страницу.
+
+В: Как вы избегаете лишних запросов и гонки ответов?
+О: condition в createAsyncThunk (свежие данные / уже идёт) + useMemo для одинаковой
+   строки запроса + debounce. Гонка — по requestId.
+
+В: Как обновляются данные после выдачи книги?
+О: issueLoan.fulfilled слушают слайсы books, bookDetails, readers, loans и ставят
+   stale = true; хуки перезагружают нужные данные.
+
+В: Где бизнес-логика?
+О: Правила в loansApi.js ("сервер"), вызов — через thunks и хук useLoanActions,
+   компонент IssueLoanForm только показывает форму и результат.
+
+В: Как пользователь не видит чужие данные?
+О: Избранное хранится по ключу с uid, приложение читает только ключ текущего
+   пользователя. Для настоящей защиты нужен сервер (Firestore rules).
+
+В: Зачем Redux, если есть Context?
+О: Данные книг/читателей/выдач нужны многим страницам, есть асинхронные запросы,
+   кэш, инвалидация и селекторы — это удобно в Redux Toolkit. Вход — в Context,
+   потому что Firebase сам хранит сессию.
+
+В: Что работает без интернета?
+О: Всё, кроме входа нового пользователя и новых поисков Discover: оболочка из кэша SW,
+   данные библиотеки в localStorage.
