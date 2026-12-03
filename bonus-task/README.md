@@ -154,6 +154,12 @@ __tabby.pet.getState().nudge({ hunger: -50 })        // make it hungry
 __tabby.ui.getState().celebrate()                     // confetti + dance
 ```
 
+## ☁️ Deploy to GitHub Pages
+```bash
+npm run deploy    # builds and publishes dist/ into the bonus-task/ folder of the gh-pages branch
+```
+Live: https://alen-omarbayev.github.io/react-autumn/bonus-task/
+
 ## ☁️ Deploy to Vercel
 1. Push the repository to GitHub.
 2. On [vercel.com](https://vercel.com) → **Add New… → Project** → import the repo.
