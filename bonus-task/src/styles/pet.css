@@ -1,0 +1,353 @@
+/* ---------- the pet SVG: looping CSS animations ---------- */
+.pet {
+  display: block;
+  overflow: visible;
+}
+.pet-body {
+  transform-origin: 100px 190px;
+  animation: pet-bounce 2.2s ease-in-out infinite;
+}
+.pet-shadow {
+  transform-origin: 100px 192px;
+  animation: pet-shadow 2.2s ease-in-out infinite;
+}
+.pet--happy .pet-body,
+.pet--happy .pet-shadow {
+  animation-duration: 1.6s;
+}
+.pet--excited .pet-body {
+  animation: pet-hop 0.42s ease-in-out infinite;
+}
+.pet--excited .pet-shadow {
+  animation: pet-shadow 0.42s ease-in-out infinite;
+}
+.pet--sad .pet-body,
+.pet--crying .pet-body {
+  animation: pet-sway 3.6s ease-in-out infinite;
+}
+.pet--crying .pet-body {
+  animation-duration: 1.2s;
+}
+.pet--sleeping .pet-body,
+.pet--tired .pet-body {
+  animation: pet-breathe 4s ease-in-out infinite;
+}
+.pet--dizzy .pet-body {
+  animation: pet-wobble 0.9s ease-in-out infinite;
+}
+.pet--celebrating .pet-body {
+  animation: pet-dance 0.7s ease-in-out infinite;
+}
+.pet--purring .pet-body {
+  animation: pet-purr 0.12s linear infinite;
+}
+.pet--yawning .pet-body {
+  animation: pet-stretch 2.6s ease-in-out;
+}
+.pet--eating .pet-body {
+  animation: pet-chew 0.3s ease-in-out infinite;
+}
+.pet--back .pet-body {
+  animation: pet-sulk 1.4s ease-in-out infinite;
+}
+
+.pet-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pet-blink 4.6s infinite;
+}
+.pet-spiral {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 1s linear infinite;
+}
+.pet-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 0.6s ease-in-out infinite alternate;
+}
+.pet-chomp {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chomp 0.18s ease-in-out infinite alternate;
+}
+.pet-yawn {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: yawn 2.6s ease-in-out;
+}
+.pet-tear {
+  animation: tear 1.3s ease-in infinite;
+}
+.pet-tear--late {
+  animation-delay: 0.55s;
+}
+.pet-z {
+  opacity: 0;
+  animation: zzz 3s ease-in-out infinite;
+}
+.pet-z--2 {
+  animation-delay: 1s;
+}
+.pet-z--3 {
+  animation-delay: 2s;
+}
+.pet-blush {
+  transition: opacity 0.5s ease;
+}
+.pet-tail {
+  transform-origin: 146px 160px;
+  animation: tail 2.4s ease-in-out infinite;
+}
+.pet-tail--fast {
+  animation-duration: 0.5s;
+}
+.pet-leaf {
+  transform-box: fill-box;
+  transform-origin: left bottom;
+  animation: leaf 3s ease-in-out infinite;
+}
+.pet-leaf--l {
+  transform-origin: right bottom;
+  animation-delay: 0.4s;
+}
+.pet-wing {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: wing 2.8s ease-in-out infinite;
+}
+.pet-speed {
+  animation: speed 0.6s linear infinite;
+}
+.pet-band {
+  animation: band 0.5s ease-in-out infinite alternate;
+  transform-origin: 160px 98px;
+}
+
+@keyframes pet-bounce {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  45% { transform: translateY(-7px) scale(0.985, 1.02); }
+  85% { transform: translateY(0) scale(1.03, 0.97); }
+}
+@keyframes pet-shadow {
+  0%, 100% { transform: scale(1); opacity: 0.12; }
+  45% { transform: scale(0.85); opacity: 0.08; }
+}
+@keyframes pet-hop {
+  0%, 100% { transform: translateY(0) scale(1.04, 0.96); }
+  50% { transform: translateY(-16px) scale(0.97, 1.04); }
+}
+@keyframes pet-sway {
+  0%, 100% { transform: rotate(-2deg) translateY(2px); }
+  50% { transform: rotate(2deg) translateY(4px); }
+}
+@keyframes pet-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.03, 0.97); }
+}
+@keyframes pet-wobble {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-9deg) translateX(-4px); }
+  75% { transform: rotate(9deg) translateX(4px); }
+}
+@keyframes pet-dance {
+  0%, 100% { transform: rotate(-8deg) translateY(0); }
+  25% { transform: rotate(0) translateY(-14px); }
+  50% { transform: rotate(8deg) translateY(0); }
+  75% { transform: rotate(0) translateY(-14px); }
+}
+@keyframes pet-purr {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(0.8px); }
+}
+@keyframes pet-stretch {
+  0%, 100% { transform: scale(1, 1); }
+  40%, 60% { transform: scale(0.95, 1.07); }
+}
+@keyframes pet-chew {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.02, 0.98); }
+}
+@keyframes pet-sulk {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(1.5deg); }
+}
+@keyframes pet-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes twinkle {
+  from { transform: scale(0.85) rotate(-10deg); }
+  to { transform: scale(1.15) rotate(10deg); }
+}
+@keyframes chomp {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+@keyframes yawn {
+  0% { transform: scaleY(0.2); }
+  40%, 70% { transform: scaleY(1.1); }
+  100% { transform: scaleY(0.2); }
+}
+@keyframes tear {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(26px); opacity: 0; }
+}
+@keyframes zzz {
+  0% { transform: translate(0, 10px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(12px, -22px); opacity: 0; }
+}
+@keyframes tail {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-12deg); }
+}
+@keyframes leaf {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-10deg); }
+}
+@keyframes wing {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes speed {
+  from { transform: translateX(6px); opacity: 0.7; }
+  to { transform: translateX(-10px); opacity: 0; }
+}
+@keyframes band {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(8deg); }
+}
+
+/* ---------- stage around the pet ---------- */
+.pet-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  min-height: 520px;
+  padding: 22px 20px 24px;
+  background:
+    radial-gradient(120% 70% at 50% 100%, var(--accent-soft) 0%, transparent 60%),
+    var(--card);
+  position: relative;
+  overflow: hidden;
+}
+.bubble-slot {
+  min-height: 64px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+}
+.bubble {
+  position: relative;
+  background: var(--card-2);
+  border: 2px solid var(--line);
+  padding: 10px 16px;
+  border-radius: 20px;
+  font-weight: 700;
+  text-align: center;
+  max-width: 300px;
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 16px;
+  height: 16px;
+  background: var(--card-2);
+  border-right: 2px solid var(--line);
+  border-bottom: 2px solid var(--line);
+  transform: translateX(-50%) rotate(45deg);
+}
+.pet-arena {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: grab;
+  min-height: 300px;
+}
+.pet-glow {
+  position: absolute;
+  width: min(320px, 78%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--pink) 0%, transparent 68%);
+  opacity: 0.55;
+  filter: blur(4px);
+  animation: glow 5s ease-in-out infinite;
+}
+.pet-stage--sad .pet-glow,
+.pet-stage--crying .pet-glow {
+  background: radial-gradient(circle, var(--sky) 0%, transparent 68%);
+}
+.pet-stage--excited .pet-glow,
+.pet-stage--celebrating .pet-glow {
+  background: radial-gradient(circle, var(--butter) 0%, transparent 68%);
+  opacity: 0.85;
+}
+@keyframes glow {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+.pet-perspective {
+  perspective: 900px;
+  width: min(300px, 74vw);
+}
+.pet-flip {
+  position: relative;
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+}
+.pet-side {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.pet-side--back {
+  transform: rotateY(180deg);
+}
+.mouth-anchor {
+  position: absolute;
+  left: 50%;
+  width: 2px;
+  height: 2px;
+  pointer-events: none;
+}
+.heart {
+  position: absolute;
+  pointer-events: none;
+  font-size: 1.5rem;
+  translate: -50% -50%;
+}
+.pet-nameplate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pet-nameplate h2 {
+  font-size: 1.9rem;
+}
+@media (max-width: 640px) {
+  .pet-stage {
+    min-height: 0;
+  }
+  .pet-arena {
+    min-height: 250px;
+  }
+  .pet-perspective {
+    width: min(240px, 66vw);
+  }
+}
